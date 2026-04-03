@@ -1,1 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PassForge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --border: #1e2330;
+      --accent: #00e5ff;
+      --accent2: #7b61ff;
+      --danger: #ff4d6d;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #00ffb3;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Outfit', sans-serif;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow orbs */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb2 {
+      position: fixed;
+      bottom: -200px; right: -100px;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(123,97,255,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    header .logo {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 6px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+
+    header h1 {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 16px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .card:nth-child(2) { animation-delay: 0.1s; }
+    .card:nth-child(3) { animation-delay: 0.2s; }
+
+    /* Output display */
+    .pass-display {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pass-display::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      border-radius: 3px 0 0 3px;
+    }
+
+    #passOutput {
+      font-family: var(--mono);
+      font-size: 17px;
+      flex: 1;
+      color: var(--green);
+      word-break: break-all;
+      letter-spacing: 1px;
+      min-height: 24px;
+      transition: opacity 0.2s;
+    }
+
+    #passOutput.empty { color: var(--muted); font-size: 14px; font-family: var(--sans); }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.05); }
+    .icon-btn.copied { border-color: var(--green); color: var(--green); }
+
+    /* Strength bar */
+    .strength-bar-wrap {
+      margin-bottom: 20px;
+    }
+
+    .strength-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: var(--mono);
+    }
+
+    #strengthLabel { color: var(--text); font-weight: 600; }
+
+    .strength-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #strengthFill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.4s ease, background 0.4s ease;
+      width: 0%;
+    }
+
+    /* Slider */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .slider-label {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #lengthSlider {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      outline: none;
+    }
+
+    #lengthSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0,229,255,0.5);
+      transition: box-shadow 0.2s;
+    }
+
+    #lengthSlider::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 18px rgba(0,229,255,0.8);
+    }
+
+    #lengthVal {
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--accent);
+      width: 32px;
+      text-align: right;
+    }
+
+    /* Toggles */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      user-select: none;
+    }
+
+    .toggle-item:hover { border-color: #2a3040; }
+    .toggle-item.active { border-color: rgba(0,229,255,0.3); }
+
+    .toggle-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toggle-item.active .toggle-label { color: var(--text); }
+
+    .toggle-switch {
+      width: 32px; height: 18px;
+      background: var(--border);
+      border-radius: 99px;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .toggle-item.active .toggle-switch { background: var(--accent); }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 12px; height: 12px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-item.active .toggle-switch::after { transform: translateX(14px); }
+
+    /* Generate button */
+    .gen-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: 10px;
+      color: #000;
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gen-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.2s;
+    }
+
+    .gen-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .gen-btn:active { transform: translateY(0); }
+
+    /* Save section */
+    .save-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    #accountInput {
+      flex: 1;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #accountInput::placeholder { color: var(--muted); }
+    #accountInput:focus { border-color: rgba(0,229,255,0.4); }
+
+    .save-btn {
+      background: rgba(0,229,255,0.08);
+      border: 1px solid rgba(0,229,255,0.25);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .save-btn:hover { background: rgba(0,229,255,0.15); }
+
+    /* Vault */
+    .vault-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .vault-title {
+      font-size: 13px;
+      font-family: var(--mono);
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .vault-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .vault-lock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    #masterPinInput {
+      flex: 1;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      letter-spacing: 4px;
+      transition: border-color 0.2s;
+    }
+
+    #masterPinInput:focus { border-color: rgba(123,97,255,0.4); }
+
+    .unlock-btn {
+      background: rgba(123,97,255,0.1);
+      border: 1px solid rgba(123,97,255,0.3);
+      color: var(--accent2);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: background 0.2s;
+    }
+
+    .unlock-btn:hover { background: rgba(123,97,255,0.2); }
+
+    #vaultList {
+      display: none;
+    }
+
+    #vaultList.visible { display: block; }
+
+    .vault-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+
+    .vault-item-info { flex: 1; overflow: hidden; }
+
+    .vault-account {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .vault-pass {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .vault-date {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 2px;
+    }
+
+    .vault-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .del-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--danger);
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .del-btn:hover { border-color: var(--danger); background: rgba(255,77,109,0.1); }
+
+    .vault-empty {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+
+    .pin-error {
+      font-size: 12px;
+      color: var(--danger);
+      font-family: var(--mono);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .lock-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .lock-again-btn {
+      font-size: 12px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .lock-again-btn:hover { color: var(--danger); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-family: var(--mono);
+      color: var(--green);
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes flash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .flash { animation: flash 0.3s ease; }
+  </style>
+</head>
+<body>
+
+<div class="orb2"></div>
+
+<div class="container">
+
+  <header>
+    <div class="logo">// Security Tool</div>
+    <h1>PassForge</h1>
+    <p>Generate &amp; store strong passwords locally</p>
+  </header>
+
+  <!-- Generator Card -->
+  <div class="card">
+    <div class="pass-display">
+      <span id="passOutput" class="empty">Click Generate to create a password</span>
+      <button class="icon-btn" id="copyBtn" title="Copy">⎘</button>
+      <button class="icon-btn" id="refreshBtn" title="Regenerate">↺</button>
+    </div>
+
+    <div class="strength-bar-wrap">
+      <div class="strength-labels">
+        <span>Strength</span>
+        <span id="strengthLabel">—</span>
+      </div>
+      <div class="strength-track">
+        <div id="strengthFill"></div>
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <span class="slider-label">Length</span>
+      <input type="range" id="lengthSlider" min="8" max="64" value="20"/>
+      <span id="lengthVal">20</span>
+    </div>
+
+    <div class="toggle-grid">
+      <div class="toggle-item active" data-key="upper">
+        <span class="toggle-label">Uppercase</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-item active" data-key="lower">
+        <span class="toggle-label">Lowercase</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-item active" data-key="numbers">
+        <span class="toggle-label">Numbers</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-item active" data-key="symbols">
+        <span class="toggle-label">Symbols</span>
+        <div class="toggle-switch"></div>
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn">⚡ Generate Password</button>
+
+    <div class="save-row">
+      <input type="text" id="accountInput" placeholder="Account name (e.g. Gmail, Netflix)"/>
+      <button class="save-btn" id="saveBtn">🔒 Save</button>
+    </div>
+  </div>
+
+  <!-- Vault Card -->
+  <div class="card" style="animation-delay:0.2s">
+    <div class="vault-header">
+      <span class="vault-title">🗄 Vault</span>
+      <span class="vault-note">PIN-protected · Stored locally</span>
+    </div>
+
+    <div class="vault-lock" id="lockSection">
+      <input type="password" id="masterPinInput" placeholder="Enter PIN" maxlength="12"/>
+      <button class="unlock-btn" id="unlockBtn">Unlock</button>
+    </div>
+    <div class="pin-error" id="pinError">Incorrect PIN</div>
+
+    <div id="vaultList">
+      <div class="lock-row">
+        <button class="lock-again-btn" id="lockAgainBtn">🔐 Lock vault</button>
+      </div>
+      <div id="vaultEntries"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  const state = {
+    upper: true, lower: true, numbers: true, symbols: true,
+    length: 20,
+    currentPass: '',
+    unlocked: false
+  };
+
+  const CHARS = {
+    upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower:   'abcdefghijklmnopqrstuvwxyz',
+    numbers: '0123456789',
+    symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?'
+  };
+
+  const PIN_KEY   = 'pf_pin';
+  const VAULT_KEY = 'pf_vault';
+
+  // ── DOM refs ───────────────────────────────────────────
+  const passOutput    = document.getElementById('passOutput');
+  const strengthFill  = document.getElementById('strengthFill');
+  const strengthLabel = document.getElementById('strengthLabel');
+  const lengthSlider  = document.getElementById('lengthSlider');
+  const lengthVal     = document.getElementById('lengthVal');
+  const genBtn        = document.getElementById('genBtn');
+  const copyBtn       = document.getElementById('copyBtn');
+  const refreshBtn    = document.getElementById('refreshBtn');
+  const accountInput  = document.getElementById('accountInput');
+  const saveBtn       = document.getElementById('saveBtn');
+  const masterPinInput = document.getElementById('masterPinInput');
+  const unlockBtn     = document.getElementById('unlockBtn');
+  const lockSection   = document.getElementById('lockSection');
+  const pinError      = document.getElementById('pinError');
+  const vaultList     = document.getElementById('vaultList');
+  const vaultEntries  = document.getElementById('vaultEntries');
+  const lockAgainBtn  = document.getElementById('lockAgainBtn');
+  const toast         = document.getElementById('toast');
+
+  // ── Helpers ────────────────────────────────────────────
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function hashPin(pin) {
+    // Simple deterministic hash (not crypto-grade, but keeps PIN off plaintext)
+    let h = 0;
+    for (let i = 0; i < pin.length; i++) {
+      h = Math.imul(31, h) + pin.charCodeAt(i) | 0;
+    }
+    return h.toString(36);
+  }
+
+  function encryptSimple(text, pin) {
+    // XOR-based obfuscation with PIN as key
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      result += String.fromCharCode(text.charCodeAt(i) ^ pin.charCodeAt(i % pin.length));
+    }
+    return btoa(result);
+  }
+
+  function decryptSimple(encoded, pin) {
+    const text = atob(encoded);
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      result += String.fromCharCode(text.charCodeAt(i) ^ pin.charCodeAt(i % pin.length));
+    }
+    return result;
+  }
+
+  // ── Password generation ────────────────────────────────
+  function generate() {
+    let charset = '';
+    let guaranteed = [];
+
+    if (state.upper)   { charset += CHARS.upper;   guaranteed.push(pick(CHARS.upper)); }
+    if (state.lower)   { charset += CHARS.lower;   guaranteed.push(pick(CHARS.lower)); }
+    if (state.numbers) { charset += CHARS.numbers; guaranteed.push(pick(CHARS.numbers)); }
+    if (state.symbols) { charset += CHARS.symbols; guaranteed.push(pick(CHARS.symbols)); }
+
+    if (!charset) { showToast('Pick at least one character type'); return; }
+
+    const arr = new Uint32Array(state.length);
+    crypto.getRandomValues(arr);
+
+    let pass = guaranteed.map((c, i) => c);
+    for (let i = pass.length; i < state.length; i++) {
+      pass.push(charset[arr[i] % charset.length]);
+    }
+
+    // Fisher-Yates shuffle
+    for (let i = pass.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pass[i], pass[j]] = [pass[j], pass[i]];
+    }
+
+    state.currentPass = pass.join('');
+    passOutput.textContent = state.currentPass;
+    passOutput.classList.remove('empty');
+    passOutput.classList.add('flash');
+    setTimeout(() => passOutput.classList.remove('flash'), 300);
+
+    updateStrength(state.currentPass);
+    copyBtn.classList.remove('copied');
+  }
+
+  function pick(str) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return str[arr[0] % str.length];
+  }
+
+  function updateStrength(pass) {
+    let score = 0;
+    if (pass.length >= 12) score++;
+    if (pass.length >= 18) score++;
+    if (pass.length >= 24) score++;
+    if (/[A-Z]/.test(pass)) score++;
+    if (/[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass)) score++;
+    if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+    const levels = [
+      { w: '12%',  bg: '#ff4d6d', label: 'Very Weak' },
+      { w: '28%',  bg: '#ff814d', label: 'Weak' },
+      { w: '48%',  bg: '#ffc542', label: 'Fair' },
+      { w: '70%',  bg: '#00e5ff', label: 'Strong' },
+      { w: '88%',  bg: '#00ffb3', label: 'Very Strong' },
+      { w: '100%', bg: '#00ffb3', label: 'Excellent' },
+    ];
+
+    const lvl = levels[Math.min(score - 1, 5)] || levels[0];
+    strengthFill.style.width = lvl.w;
+    strengthFill.style.background = lvl.bg;
+    strengthLabel.textContent = lvl.label;
+    strengthLabel.style.color = lvl.bg;
+  }
+
+  // ── Toggles ────────────────────────────────────────────
+  document.querySelectorAll('.toggle-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const key = item.dataset.key;
+      state[key] = !state[key];
+      item.classList.toggle('active', state[key]);
+    });
+  });
+
+  lengthSlider.addEventListener('input', () => {
+    state.length = +lengthSlider.value;
+    lengthVal.textContent = state.length;
+  });
+
+  genBtn.addEventListener('click', generate);
+  refreshBtn.addEventListener('click', generate);
+
+  // ── Copy ───────────────────────────────────────────────
+  copyBtn.addEventListener('click', () => {
+    if (!state.currentPass) return;
+    navigator.clipboard.writeText(state.currentPass).then(() => {
+      copyBtn.classList.add('copied');
+      showToast('✓ Copied to clipboard');
+      setTimeout(() => copyBtn.classList.remove('copied'), 2000);
+    });
+  });
+
+  // ── Vault: Save ────────────────────────────────────────
+  saveBtn.addEventListener('click', () => {
+    if (!state.currentPass) { showToast('Generate a password first'); return; }
+    const account = accountInput.value.trim();
+    if (!account) { showToast('Enter an account name'); return; }
+
+    const pin = localStorage.getItem(PIN_KEY);
+    if (!pin) {
+      // First time — set PIN via prompt
+      const newPin = prompt('Set a vault PIN (you will need this to view saved passwords):');
+      if (!newPin || newPin.length < 4) { showToast('PIN must be at least 4 characters'); return; }
+      localStorage.setItem(PIN_KEY, hashPin(newPin));
+      saveEntry(account, state.currentPass, newPin);
+    } else {
+      const enteredPin = prompt('Enter your vault PIN to save:');
+      if (!enteredPin || hashPin(enteredPin) !== pin) { showToast('Incorrect PIN'); return; }
+      saveEntry(account, state.currentPass, enteredPin);
+    }
+  });
+
+  function saveEntry(account, pass, pin) {
+    const vault = loadVaultRaw(pin);
+    vault.push({ account, pass, date: new Date().toLocaleDateString() });
+    localStorage.setItem(VAULT_KEY, encryptSimple(JSON.stringify(vault), pin));
+    accountInput.value = '';
+    showToast('🔒 Saved to vault');
+    if (state.unlocked) renderVault(pin);
+  }
+
+  function loadVaultRaw(pin) {
+    const raw = localStorage.getItem(VAULT_KEY);
+    if (!raw) return [];
+    try { return JSON.parse(decryptSimple(raw, pin)); }
+    catch { return []; }
+  }
+
+  // ── Vault: Unlock / Lock ───────────────────────────────
+  unlockBtn.addEventListener('click', tryUnlock);
+  masterPinInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+  function tryUnlock() {
+    const pin = masterPinInput.value.trim();
+    const storedHash = localStorage.getItem(PIN_KEY);
+
+    if (!storedHash) {
+      pinError.style.display = 'block';
+      pinError.textContent = 'No vault yet — save a password first';
+      return;
+    }
+
+    if (hashPin(pin) !== storedHash) {
+      pinError.style.display = 'block';
+      pinError.textContent = 'Incorrect PIN';
+      masterPinInput.value = '';
+      return;
+    }
+
+    pinError.style.display = 'none';
+    state.unlocked = true;
+    state.unlockedPin = pin;
+    masterPinInput.value = '';
+    lockSection.style.display = 'none';
+    vaultList.classList.add('visible');
+    renderVault(pin);
+  }
+
+  lockAgainBtn.addEventListener('click', () => {
+    state.unlocked = false;
+    state.unlockedPin = '';
+    vaultList.classList.remove('visible');
+    lockSection.style.display = 'flex';
+    vaultEntries.innerHTML = '';
+  });
+
+  function renderVault(pin) {
+    const entries = loadVaultRaw(pin);
+    vaultEntries.innerHTML = '';
+
+    if (!entries.length) {
+      vaultEntries.innerHTML = '<div class="vault-empty">// vault is empty</div>';
+      return;
+    }
+
+    entries.forEach((entry, idx) => {
+      const el = document.createElement('div');
+      el.className = 'vault-item';
+      el.innerHTML = `
+        <div class="vault-item-info">
+          <div class="vault-account">${escHtml(entry.account)}</div>
+          <div class="vault-pass">${escHtml(entry.pass)}</div>
+          <div class="vault-date">${entry.date}</div>
+        </div>
+        <div class="vault-actions">
+          <button class="icon-btn copy-entry" data-pass="${escHtml(entry.pass)}" title="Copy">⎘</button>
+          <button class="del-btn" data-idx="${idx}" title="Delete">✕</button>
+        </div>
+      `;
+      vaultEntries.appendChild(el);
+    });
+
+    vaultEntries.querySelectorAll('.copy-entry').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(btn.dataset.pass).then(() => showToast('✓ Copied'));
+      });
+    });
+
+    vaultEntries.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!confirm('Delete this entry?')) return;
+        const entries = loadVaultRaw(pin);
+        entries.splice(+btn.dataset.idx, 1);
+        localStorage.setItem(VAULT_KEY, entries.length
+          ? encryptSimple(JSON.stringify(entries), pin)
+          : '');
+        renderVault(pin);
+      });
+    });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Init ───────────────────────────────────────────────
+  generate();
+</script>
+</body>
+</html>
